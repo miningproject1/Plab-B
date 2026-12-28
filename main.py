@@ -58,7 +58,7 @@ logging.basicConfig(
 )
 log = logging.getLogger("referbot")
 
-TOKEN = os.getenv("BOT_TOKEN", "8894363143:AAGtlDrwTiXOEPnJWVlpcj7jjGdnjYiWkbY").strip()
+TOKEN = os.getenv("BOT_TOKEN", "").strip()
 ADMIN_ID = int(os.getenv("ADMIN_ID", "6995426618"))
 DB_PATH = os.getenv("DB_PATH", "bot.db")
 
