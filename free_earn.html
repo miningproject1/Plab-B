@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claud Coin Auto Mining — Live Dashboard</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind Custom Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#0b0f19',
+                        card: 'rgba(17, 24, 39, 0.65)',
+                        neonCyan: '#06b6d4',
+                        neonEmerald: '#10b981',
+                        neonGold: '#f59e0b',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Base Theme & Animated Ambient Background */
+        body {
+            background-color: #0b0f19;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 25%, rgba(16, 185, 129, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 50% 85%, rgba(245, 158, 11, 0.06) 0%, transparent 45%);
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Subtle Cyberpunk Grid Overlay */
+        .bg-grid {
+            background-size: 32px 32px;
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+        }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(17, 24, 39, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .glass-card-glow {
+            border-color: rgba(6, 182, 212, 0.25);
+            box-shadow: 0 0 40px -15px rgba(6, 182, 212, 0.25), 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Mining Core Ring Animations */
+        @keyframes spin-slow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes spin-reverse {
+            0% { transform: rotate(360deg); }
+            100% { transform: rotate(0deg); }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 12px rgba(6, 182, 212, 0.6)); }
+            50% { transform: scale(1.05); filter: drop-shadow(0 0 24px rgba(16, 185, 129, 0.8)); }
+        }
+        @keyframes float-up {
+            0% { opacity: 0; transform: translate(-50%, 10px) scale(0.8); }
+            15% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+            85% { opacity: 1; transform: translate(-50%, -75px) scale(1.05); }
+            100% { opacity: 0; transform: translate(-50%, -105px) scale(0.95); }
+        }
+
+        .animate-spin-slow {
+            animation: spin-slow 12s linear infinite;
+        }
+        .animate-spin-fast {
+            animation: spin-slow 4s linear infinite;
+        }
+        .animate-spin-reverse {
+            animation: spin-reverse 9s linear infinite;
+        }
+        .animate-core-pulse {
+            animation: pulse-glow 2.6s ease-in-out infinite;
+        }
+        .paused-anim {
+            animation-play-state: paused !important;
+        }
+
+        .particle-popup {
+            position: absolute;
+            left: 50%;
+            top: 42%;
+            pointer-events: none;
+            animation: float-up 1.5s ease-out forwards;
+            z-index: 20;
+            white-space: nowrap;
+        }
+
+        /* Custom Scrollbar for Terminal */
+        .terminal-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .terminal-scroll::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+        .terminal-scroll::-webkit-scrollbar-thumb {
+            background: rgba(6, 182, 212, 0.35);
+            border-radius: 4px;
+        }
+        .terminal-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(6, 182, 212, 0.6);
+        }
+
+        /* Boost Active Shimmer */
+        .boost-active-border {
+            border-color: rgba(245, 158, 11, 0.6) !important;
+            box-shadow: 0 0 35px -5px rgba(245, 158, 11, 0.35) !important;
+        }
+    </style>
+</head>
+<body class="bg-grid min-h-screen flex flex-col justify-between selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- Top Navigation / Header -->
+    <header class="w-full border-b border-white/10 bg-[#0b0f19]/80 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 p-[1.5px] shadow-lg shadow-cyan-500/20">
+                    <div class="w-full h-full bg-[#0b0f19] rounded-[10px] flex items-center justify-center">
+                        <svg class="w-5 h-5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                            <polyline points="2 17 12 22 22 17"></polyline>
+                            <polyline points="2 12 12 17 22 12"></polyline>
+                        </svg>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-emerald-200 bg-clip-text text-transparent">
+                        Claud Coin <span class="font-normal text-cyan-400">Auto Mining</span>
+                    </h1>
+                    <p class="text-[10px] text-gray-400 font-mono tracking-wider hidden sm:block"><span class="coinRate">–</span> CLAUD = $1.00</p>
+                </div>
+            </div>
+
+            <!-- Live Status Pill -->
+            <div id="statusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 transition-all duration-300">
+                <span class="relative flex h-2.5 w-2.5">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                </span>
+                <span class="text-[11px] sm:text-xs font-semibold tracking-wider text-emerald-400 font-mono">CONNECTING…</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Container (Centered vertically & horizontally) -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 flex flex-col justify-center gap-6">
+
+        <!-- Hero Section: Balance Display + Animated Core -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+            <!-- Left Column: Main Balance Card & Boost Control (7 cols) -->
+            <div id="balanceCard" class="lg:col-span-7 glass-card glass-card-glow rounded-3xl p-6 sm:p-8 flex flex-col justify-between transition-all duration-300 relative overflow-hidden">
+                <!-- Ambient Corner Glow -->
+                <div class="absolute -top-24 -right-24 w-56 h-56 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-56 h-56 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <span class="text-xs font-semibold uppercase tracking-widest text-gray-400 flex items-center gap-2">
+                            Total Mined Balance
+                            <span id="boostBadge" class="hidden px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-mono animate-pulse">
+                                2X BOOST ACTIVE
+                            </span>
+                        </span>
+                        <span id="rateBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-300 text-xs font-mono font-medium">
+                            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                            </svg>
+                            +<span id="liveRate">0.000000</span> CLAUD/s
+                        </span>
+                    </div>
+
+                    <!-- Prominent Digital Balance -->
+                    <div class="flex items-baseline flex-wrap gap-3 my-3">
+                        <span id="mainBalance" class="text-4xl sm:text-5xl md:text-6xl font-bold font-mono tracking-tight text-white drop-shadow-[0_0_20px_rgba(6,182,212,0.35)]">
+                            0.000000
+                        </span>
+                        <span class="text-lg sm:text-2xl font-bold bg-gradient-to-r from-amber-300 to-yellow-500 bg-clip-text text-transparent">
+                            CLAUD
+                        </span>
+                    </div>
+
+                    <!-- Estimated USD Equivalent -->
+                    <div class="flex flex-wrap items-center gap-3 text-sm text-gray-400 mt-1 mb-6">
+                        <span class="font-mono">≈ $<span id="usdValue" class="text-emerald-400 font-semibold">0.000000</span> USD</span>
+                        <span class="text-gray-600">•</span>
+                        <span class="text-xs text-gray-400 font-mono"><span class="coinRate">–</span> Claud Coin = $1.00</span>
+                    </div>
+                </div>
+
+                <!-- Single Interactive Robot Boost Control -->
+                <div class="pt-5 border-t border-white/10">
+                    <div class="mb-3 p-4 rounded-2xl bg-white/5 border border-white/10"><p class="text-xs text-gray-400">Main Balance</p><p id="botBalance" class="text-2xl font-bold text-emerald-400">–</p></div>
+                    <p class="text-xs text-gray-400 font-mono mb-3">Claimed: $<span id="claimed">0.0000</span></p>
+                    <button id="claimBtn" onclick="send('claim')" disabled class="w-full mb-3 px-5 py-3.5 rounded-2xl bg-emerald-500 text-gray-950 font-bold disabled:opacity-40">Claim to balance</button>
+                    <button id="boostBtn" onclick="openRobotModal()" class="w-full flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500/20 via-emerald-500/20 to-amber-500/20 hover:from-cyan-500/30 hover:via-emerald-500/30 hover:to-amber-500/30 border border-cyan-400/40 text-sm sm:text-base font-bold text-cyan-200 shadow-lg shadow-cyan-500/15 transition-all active:scale-[0.98] cursor-pointer">
+                        <svg class="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="8" width="18" height="12" rx="3" />
+                            <circle cx="9" cy="14" r="1.5" fill="currentColor" />
+                            <circle cx="15" cy="14" r="1.5" fill="currentColor" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8V4m-3 0h6M1 14h2m18 0h2" />
+                        </svg>
+                        <span id="boostText">Buy Robots for boost</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Futuristic Animated Mining Core (5 cols) -->
+            <div class="lg:col-span-5 glass-card rounded-3xl p-6 flex flex-col items-center justify-center relative min-h-[290px] overflow-hidden">
+                <!-- Particle Popups Container -->
+                <div id="particleContainer" class="absolute inset-0 pointer-events-none"></div>
+
+                <!-- Animated Concentric Rings + Hexagonal Core -->
+                <div class="relative w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center">
+                    <!-- Outer Dashed Ring -->
+                    <div id="ringOuter" class="absolute inset-0 rounded-full border-2 border-dashed border-cyan-500/35 animate-spin-slow"></div>
+                    <!-- Middle Segmented Ring -->
+                    <div id="ringMiddle" class="absolute inset-4 rounded-full border-2 border-t-emerald-400 border-r-transparent border-b-cyan-400 border-l-transparent animate-spin-reverse"></div>
+                    <!-- Inner Glowing Aura -->
+                    <div id="coreAura" class="absolute inset-10 rounded-full bg-gradient-to-tr from-cyan-500/20 via-emerald-500/15 to-amber-500/20 blur-xl animate-core-pulse"></div>
+
+                    <!-- Center Hexagonal Coin Processor -->
+                    <div id="coreHex" class="relative z-10 w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center animate-core-pulse">
+                        <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-[0_0_15px_rgba(6,182,212,0.5)]">
+                            <defs>
+                                <linearGradient id="hexGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#06b6d4" />
+                                    <stop offset="50%" stop-color="#10b981" />
+                                    <stop offset="100%" stop-color="#f59e0b" />
+                                </linearGradient>
+                            </defs>
+                            <polygon points="50,3 93,26 93,74 50,97 7,74 7,26" fill="#0f172a" stroke="url(#hexGrad)" stroke-width="3.5" />
+                            <polygon points="50,15 82,32 82,68 50,85 18,68 18,32" fill="rgba(6,182,212,0.08)" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
+                            <!-- Coin Symbol -->
+                            <text x="50" y="61" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-weight="800" font-size="34">C</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Core Footer Info -->
+                <div class="mt-4 text-center">
+                    <p id="coreStatusLabel" class="text-xs font-mono tracking-widest text-cyan-400 uppercase">Claud Quantum Engine Running</p>
+                    <p class="text-[11px] text-gray-500 mt-1">Mining continues while this page is closed</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compact Stats Row (3 Glassmorphism Cards) -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- Est. Earning / Hour -->
+            <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between hover:border-emerald-500/30 transition-colors">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-gray-400">Est. Earning / Hour</span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="font-mono text-xl sm:text-2xl font-bold text-white">
+                    $<span id="usdPerHour">0.00000</span> <span class="text-xs text-emerald-400 font-semibold">/hr</span>
+                </div>
+                <span class="text-[11px] text-gray-400 mt-1 font-mono"><span id="ratePerHour">0.000</span> CLAUD/h</span>
+            </div>
+
+            <!-- Hash Rate -->
+            <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between hover:border-cyan-500/30 transition-colors">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-gray-400">Hash Rate</span>
+                    <div class="w-8 h-8 rounded-lg bg-cyan-500/10 flex items-center justify-center text-cyan-400">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="font-mono text-xl sm:text-2xl font-bold text-white">
+                    <span id="hashRate">42.5</span> <span class="text-xs text-cyan-400 font-semibold">MH/s</span>
+                </div>
+                <span id="miningTier" class="text-[11px] text-emerald-400 mt-1">Optimal stability</span>
+            </div>
+
+            <!-- Active Tier & Rate -->
+            <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between hover:border-purple-500/30 transition-colors">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-gray-400">Exchange Rate & Tier</span>
+                    <div class="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="font-mono text-xl sm:text-2xl font-bold text-white tracking-tight">
+                    <span class="coinRate">–</span> <span class="text-sm text-gray-400">= $1.00</span>
+                </div>
+                <span class="text-[11px] text-purple-300/90 mt-1">Next claim within: <span id="uptimeTimer" class="font-mono">–</span></span>
+            </div>
+        </section>
+
+        <div class="glass-card rounded-3xl p-6 space-y-3">
+            <h2 class="font-bold text-white text-lg">Withdraw</h2>
+            <select id="wdMethod" class="w-full p-3 rounded-xl bg-gray-900 text-white border border-white/10"></select>
+            <input id="wdAccount" placeholder="Number / Binance UID" maxlength="64" class="w-full p-3 rounded-xl bg-gray-900 text-white border border-white/10">
+            <input id="wdAmount" type="number" inputmode="decimal" step="any" placeholder="Amount" class="w-full p-3 rounded-xl bg-gray-900 text-white border border-white/10">
+            <button id="wdBtn" onclick="withdraw()" class="w-full py-3 rounded-2xl bg-amber-400 text-gray-950 font-bold">Request Withdraw</button>
+            <div id="wdHistory" class="text-xs font-mono text-gray-400 space-y-1"></div>
+        </div>
+    </main>
+
+    <!-- In-Page Modal: Buy Robots for Boost -->
+    <div id="robotModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="glass-card border border-cyan-500/30 rounded-3xl w-full max-w-lg p-6 sm:p-7 relative shadow-2xl shadow-cyan-500/10">
+            <button onclick="closeRobotModal()" aria-label="Close modal" class="absolute top-4 right-4 w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-colors cursor-pointer">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <div class="mb-5">
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                    <span class="text-amber-400">⚡</span> Buy Robots for Boost
+                </h2>
+                <p class="text-xs text-gray-400 mt-1">Buy a robot to mine Claud Coin faster.</p>
+            </div>
+
+            <div id="robotList" class="space-y-3 max-h-[55vh] overflow-y-auto"></div>
+            <p class="text-xs text-gray-400 mt-4">Robot price is paid from your bot balance. One robot runs at a time.</p>
+        </div>
+    </div>
+
+    <!-- Subtle Footer -->
+    <footer class="py-4 text-center text-xs text-gray-500 px-4"><p id="footerText">Claud Coin Auto Mining</p></footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const $ = id => document.getElementById(id);
+let S = null, at = 0, busy = false;
+
+async function send(action = 'state', robot = 0, extra = {}) {
+    if (busy) { if (action !== 'state') setTimeout(() => send(action, robot, extra), 300); return; }
+    busy = true;
+    try {
+        const r = await fetch('/mining/api', {method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({initData: tg ? tg.initData : '', action, robot, ...extra})});
+        const d = await r.json();
+        if (!d.ok) { S = null; fail(d.message); return; }
+        S = d; at = Date.now();
+        renderStatic();
+        renderWallet();
+        render();
+        if (d.done && action === 'withdraw') { $('wdAccount').value = ''; $('wdAmount').value = ''; }
+        if (d.message) notify(d.message);
+    } catch (e) {
+        S = null; fail('Connection failed. Retrying…');
+    } finally { busy = false; }
+}
+function notify(t) { tg && tg.initData ? tg.showAlert(t) : ($('coreStatusLabel').textContent = t); }
+function fail(t) { $('coreStatusLabel').textContent = t; $('boostText').textContent = t; $('liveRate').textContent = '0.000000'; $('claimBtn').disabled = true; setActive(false, 'OFFLINE'); }
+
+function setActive(on, label) {
+    $('statusBadge').querySelector(':scope > span:last-child').textContent = label;
+    $('statusBadge').style.opacity = on ? 1 : .5;
+    ['ringOuter', 'ringMiddle', 'coreAura', 'coreHex'].forEach(i => $(i).classList.toggle('paused-anim', !on));
+}
+
+// Server is the source of truth; this only animates between syncs.
+function live() {
+    let t = (Date.now() - at) / 1000;
+    if (!S.enabled) t = 0;
+    if (S.cap_left !== null) t = Math.min(t, S.cap_left);
+    const boost = !S.robot ? 0 : (S.robot_left ? Math.min(t, S.robot_left) : t);
+    const full = S.cap_left !== null && t >= S.cap_left;
+    const mining = S.enabled && !full;
+    const mult = S.robot && (!S.robot_left || (Date.now() - at) / 1000 < S.robot_left) ? S.multiplier : 1;
+    return {usd: S.pending + S.free / 3600 * (t + boost * (S.multiplier - 1)), mining, full, mult};
+}
+
+function renderStatic() {
+    document.querySelectorAll('.coinRate').forEach(e => e.textContent = S.coin);
+    $('botBalance').textContent = S.balance;
+    $('claimed').textContent = S.claimed.toFixed(4);
+    $('footerText').textContent = `Claud Coin Auto Mining • ${S.coin} Claud Coin = $1.00 • Free: $${S.free}/hr`;
+    const list = $('robotList');
+    list.textContent = '';
+    if (!S.robots.length) list.textContent = 'No robot plans available right now.';
+    S.robots.forEach(r => {
+        if (r.off) { const gap = document.createElement('div'); gap.style.height = '76px'; list.append(gap); return; }
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 p-4 rounded-2xl bg-white/5 border border-white/10';
+        const info = document.createElement('div');
+        const name = document.createElement('p');
+        name.className = 'font-bold text-white';
+        name.textContent = `${r.name} (${r.multiplier}X)`;
+        const sub = document.createElement('p');
+        sub.className = 'text-xs text-gray-400 font-mono';
+        sub.textContent = `$${(S.free * r.multiplier).toFixed(4)}/hr • ${r.days ? r.days + ' days' : 'Lifetime'}`;
+        info.append(name, sub);
+        const b = document.createElement('button');
+        b.className = 'px-4 py-2 rounded-xl bg-amber-400 text-gray-950 font-bold disabled:opacity-40';
+        b.textContent = `$${r.price.toFixed(2)}`;
+        b.disabled = !!S.robot || !S.enabled;
+        b.onclick = () => { closeRobotModal(); send('buy', r.id); };
+        row.append(info, b);
+        list.append(row);
+    });
+}
+
+function withdraw() {
+    if (!S) return;
+    send('withdraw', 0, {method: Number($('wdMethod').value), account: $('wdAccount').value.trim(), amount: Number($('wdAmount').value)});
+}
+function renderWallet() {
+    const sel = $('wdMethod'), old = sel.value;
+    sel.replaceChildren(...S.methods.map(m => new Option(`${m.name} (min ${S.symbol}${m.min})`, m.id)));
+    if (S.methods.some(m => String(m.id) === old)) sel.value = old;
+    $('wdHistory').replaceChildren(...S.history.map(w => {
+        const p = document.createElement('p');
+        p.textContent = `${w.code} • ${S.symbol}${w.amount} • ${w.method} • ${w.status}`;
+        return p;
+    }));
+}
+
+// Tap effect is visual only: mining pays by time, not by taps.
+$('coreHex').parentElement.style.cursor = 'pointer';
+$('coreHex').parentElement.addEventListener('pointerdown', e => {
+    if (!S || !live().mining) return;
+    tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light');
+    $('coreHex').animate([{transform: 'scale(.9)'}, {transform: 'scale(1)'}], 150);
+    const f = document.createElement('span');
+    f.textContent = '⛏ CLAUD';
+    f.style.cssText = `position:fixed;left:${e.clientX - 30}px;top:${e.clientY - 20}px;color:#fbbf24;font-weight:700;pointer-events:none;z-index:40`;
+    document.body.append(f);
+    f.animate([{opacity: 1}, {opacity: 0, transform: 'translateY(-70px)'}], 700).onfinish = () => f.remove();
+});
+
+function render() {
+    if (!S) return;
+    const v = live(), hour = S.free * v.mult, perSec = v.mining ? hour * S.coin / 3600 : 0;
+    $('mainBalance').textContent = (v.usd * S.coin).toFixed(6);
+    $('usdValue').textContent = v.usd.toFixed(6);
+    $('liveRate').textContent = perSec.toFixed(6);
+    $('ratePerHour').textContent = (perSec * 3600).toFixed(3);
+    $('usdPerHour').textContent = (v.mining ? hour : 0).toFixed(5);
+    $('claimBtn').disabled = v.usd < S.min_claim;
+    $('claimBtn').textContent = v.usd < S.min_claim ? `Minimum claim $${S.min_claim}` : 'Claim to balance';
+    setActive(v.mining, !S.enabled ? 'MINING OFF' : v.full ? 'CLAIM TO CONTINUE' : 'AUTO MINING ACTIVE');
+    $('coreStatusLabel').textContent = v.mining ? 'Claud Quantum Engine Running' : 'Engine paused';
+    $('hashRate').textContent = v.mining ? (42.5 * v.mult).toFixed(1) : '0.0';
+    const left = S.robot_left ? Math.max(0, S.robot_left - (Date.now() - at) / 1000) : 0;
+    const name = S.robot ? `${S.robot} (${S.multiplier}X)` : '';
+    $('boostBadge').textContent = name;
+    $('boostBadge').classList.toggle('hidden', !S.robot);
+    $('balanceCard').classList.toggle('boost-active-border', !!S.robot);
+    $('miningTier').textContent = name || 'Free tier';
+    $('boostText').textContent = !S.robot ? 'Buy Robots for boost'
+        : left ? `${S.robot}: ${Math.floor(left / 86400)}d ${Math.floor(left % 86400 / 3600)}h left` : `${S.robot}: Lifetime`;
+    // Card shows time left before the next claim is needed.
+    const cap = S.cap_left === null ? null : Math.max(0, S.cap_left - (Date.now() - at) / 1000);
+    $('uptimeTimer').textContent = cap === null ? 'No limit' : new Date(cap * 1000).toISOString().slice(11, 19) + ' left';
+}
+
+function openRobotModal() { $('robotModal').classList.replace('hidden', 'flex'); }
+function closeRobotModal() { $('robotModal').classList.replace('flex', 'hidden'); }
+
+send();
+setInterval(render, 150);
+setInterval(() => send(), 30000);
+</script>
+</body>
+</html>
