@@ -819,7 +819,7 @@ def _demo_template_data(kind: str) -> tuple[str, dict]:
         amount = random.choice(amounts) if amounts else float(setting("join_bonus", "15") or 15)
         gateway = random.choice(gateways)["name"] if gateways else "Configured gateway"
         return kind, {"uid": uid, "amount": amount, "gateway": gateway,
-                      "trx": f"DEMO-{secrets.token_hex(4).upper()}", "dep_id": random.randint(1, 999999)}
+                      "trx": f"DEP-{secrets.token_hex(4).upper()}", "dep_id": random.randint(1, 999999)}
     if kind == "request" or kind == "handled":
         amounts = _demo_amounts("request")
         amount = random.choice(amounts) if amounts else float(setting("min_withdraw", "10") or 10)
