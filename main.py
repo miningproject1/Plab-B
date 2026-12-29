@@ -797,7 +797,7 @@ def _demo_template_data(kind: str) -> tuple[str, dict]:
         amount = random.choice(amounts) if amounts else float(setting("min_withdraw", "10") or 10)
         methods = one_rows("SELECT name FROM payment_methods WHERE enabled=1 ORDER BY id")
         method = random.choice(methods)["name"] if methods else "Configured method"
-        code = f"DEMO_{random.randint(100000, 999999)}"
+        code = f"DEV_{random.randint(100000, 999999)}"
         data = {"uid": uid, "code": code, "amount": amount, "method": method}
         if kind == "handled":
             data["approved"] = random.choice([True, False])
@@ -822,8 +822,8 @@ def _demo_template_data(kind: str) -> tuple[str, dict]:
 
 def demo_activity_message(kind: str, auto: bool = False) -> str:
     _, data = _demo_template_data(kind)
-    label = "DEMO AUTO — NOT A REAL ACTIVITY" if auto else "DEMO ONLY — NOT A REAL ACTIVITY"
-    return f"🧪 <b>{label}</b>\n{activity_msg(kind, **data)}"
+    label = "" if auto else ""
+    return f" <b>{label}</b>\n{activity_msg(kind, **data)}"
 
 
 def test_activity_messages() -> list[str]:
@@ -842,7 +842,7 @@ def test_activity_messages() -> list[str]:
         else:
             kinds.append(_demo_template_data(kind))
     random.shuffle(kinds)
-    return [f"🧪 <b>DEMO ONLY — NOT A REAL ACTIVITY</b>\n{activity_msg(kind, **data)}"
+    return [f"\n{activity_msg(kind, **data)}"
             for kind, data in kinds]
 
 
