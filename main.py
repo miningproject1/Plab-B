@@ -822,8 +822,8 @@ def _demo_template_data(kind: str) -> tuple[str, dict]:
 
 def demo_activity_message(kind: str, auto: bool = False) -> str:
     _, data = _demo_template_data(kind)
-    label = ".." if auto else "."
-    return f"🧪 <b>{label}</b>\n{activity_msg(kind, **data)}"
+    label = "" if auto else "."
+    return f"<b>{label}</b>\n{activity_msg(kind, **data)}"
 
 
 def test_activity_messages() -> list[str]:
