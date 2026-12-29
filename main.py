@@ -822,7 +822,7 @@ def _demo_template_data(kind: str) -> tuple[str, dict]:
 
 def demo_activity_message(kind: str, auto: bool = False) -> str:
     _, data = _demo_template_data(kind)
-    label = "DEMO AUTO — NOT A REAL ACTIVITY" if auto else "DEMO ONLY — NOT A REAL ACTIVITY"
+    label = ".." if auto else "."
     return f"🧪 <b>{label}</b>\n{activity_msg(kind, **data)}"
 
 
@@ -842,7 +842,7 @@ def test_activity_messages() -> list[str]:
         else:
             kinds.append(_demo_template_data(kind))
     random.shuffle(kinds)
-    return [f"🧪 <b>DEMO ONLY — NOT A REAL ACTIVITY</b>\n{activity_msg(kind, **data)}"
+    return [f"....</b>\n{activity_msg(kind, **data)}"
             for kind, data in kinds]
 
 
