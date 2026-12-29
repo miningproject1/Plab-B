@@ -797,7 +797,7 @@ def _demo_template_data(kind: str) -> tuple[str, dict]:
         amount = random.choice(amounts) if amounts else float(setting("min_withdraw", "10") or 10)
         methods = one_rows("SELECT name FROM payment_methods WHERE enabled=1 ORDER BY id")
         method = random.choice(methods)["name"] if methods else "Configured method"
-        code = f"DEMO_{random.randint(100000, 999999)}"
+        code = f"DEV{secrets.randbelow(9000) + 1000}_{secrets.randbelow(9000) + 1000}"_{random.randint(100000, 999999)}"
         data = {"uid": uid, "code": code, "amount": amount, "method": method}
         if kind == "handled":
             data["approved"] = random.choice([True, False])
