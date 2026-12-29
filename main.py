@@ -734,7 +734,7 @@ def activity_msg(kind: str, **d) -> str:
         return (f"{pe('balance')} <b>Plan revenue</b>\nUser: {uid}\nPlan: {html.escape(d['plan'])}\n"
                 f"Revenue: {money_s(d['amount'])}\nHours: {d['done']} / {d['hours']}")
     if kind == "mining":
-        title = "💸 <b>Mining claim</b>" if d["claim"] else "🤖 <b>Robot buy</b>"
+        title = "<b>Mining claim</b>" if d["claim"] else "🤖 <b>Robot buy</b>"
         return f"{title}\nUser: {uid}\nAmount: {d['usd']:.3f}$"
     if kind == "ticket":
         return f"{pe('support')} <b>New support ticket</b>\nTicket: #{d['tid']}\nUser: {uid}"
