@@ -3495,7 +3495,7 @@ def profile_mining_rows(uid: int) -> list:
 
     def active(name, until):
         if not name or (until and until <= time.time()):
-            return "নেই"
+            return "No active plan"
         return html.escape(name) + (f" ({math.ceil((until - time.time()) / 86400)} days left)" if until else " (Lifetime)")
 
     return [(f"{pe('earned')} Mining coin", f"{int(usd * mining_num('mining_coin_rate') + 1e-6):,}"),
